@@ -49,22 +49,23 @@ public class ColorTest {
 
 	@Test
 	public void getColorAsAsciiColorsInRange() {
-		assertEquals("76 80 83", colorOne.getColorByFormat(BitmapVariant.PPM_ASCII));
+		// PPM order is red, green, blue: Color(76, 83, 80) is R=76, G=83, B=80.
+		assertEquals("76 83 80 ", colorOne.getColorByFormat(BitmapVariant.PPM_ASCII));
 	}
 
 	@Test
 	public void getColorAsAsciiColorsOutOfRangePositive() {
-		assertEquals("255 255 255", colorFour.getColorByFormat(BitmapVariant.PPM_ASCII));
+		assertEquals("255 255 255 ", colorFour.getColorByFormat(BitmapVariant.PPM_ASCII));
 	}
 
 	@Test
 	public void getColorAsAsciiColorsOutOfRangeNegative() {
-		assertEquals("0 0 0", colorFive.getColorByFormat(BitmapVariant.PPM_ASCII));
+		assertEquals("0 0 0 ", colorFive.getColorByFormat(BitmapVariant.PPM_ASCII));
 	}
 
 	@Test
 	public void getColorAsBinaryColorsInRange() {
-		assertEquals("LPS", colorOne.getColorByFormat(BitmapVariant.PPM_BINARY));
+		assertEquals("LSP", colorOne.getColorByFormat(BitmapVariant.PPM_BINARY));
 	}
 
 	@Test

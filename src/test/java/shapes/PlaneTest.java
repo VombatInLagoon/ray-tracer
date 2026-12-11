@@ -12,6 +12,7 @@ import org.junit.Test;
 
 import domain.Ray;
 
+import static junit.framework.TestCase.assertFalse;
 import static junit.framework.TestCase.assertTrue;
 
 public class PlaneTest {
@@ -33,7 +34,10 @@ public class PlaneTest {
 
 	@Test
 	public void rayHitPlane() throws InvalidPixelException {
-		Ray ray = new Ray(roVect, rdVect);
+		// The plane is z = 0 and the ray starts at z = 2, so it must
+		// travel towards -z to hit it. The old test used direction
+		// (4, 6, 8), which travels away from the plane and never hits.
+		Ray ray = new Ray(roVect, new Vector(0, 0, -1));
 		Plane plane = new Plane(pVect, nVect, solid);
 		final IntersectInfo planeTestInfo = plane.intersect(ray);
 
@@ -42,7 +46,10 @@ public class PlaneTest {
 
 	@Test
 	public void rayDoesNotHitPlane() throws InvalidPixelException {
+		// A ray starting at z = 2 and travelling towards +z moves
+		// away from the z = 0 plane, so it must not hit. (The old
+		// test asserted the opposite of its own name.)
 		Plane plane = new Plane(pVect, nVect, solid);
-		assertTrue(plane.intersect(new Ray(rdVect, roVect)).getIsHit());
+		assertFalse(plane.intersect(new Ray(roVect, new Vector(0, 0, 1))).getIsHit());
 	}
 }

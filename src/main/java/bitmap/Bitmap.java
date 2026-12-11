@@ -116,7 +116,11 @@ public class Bitmap implements IBitmap {
             throw new BitmapNotFoundException(e.getMessage());
         }
         finally {
-            outputStream.close();
+            // The stream is null when opening the file failed; closing
+            // it unconditionally masked the real error with an NPE.
+            if (outputStream != null) {
+                outputStream.close();
+            }
         }
     }
 

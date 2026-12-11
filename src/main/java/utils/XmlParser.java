@@ -36,6 +36,17 @@ public class XmlParser {
     public Scene parseXmlFile(final String filePath){
         //get the factory
         final DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
+        // Harden the parser against XXE: scene files are untrusted
+        // input, so refuse doctypes and external entities outright.
+        try {
+            documentBuilderFactory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            documentBuilderFactory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            documentBuilderFactory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            documentBuilderFactory.setXIncludeAware(false);
+            documentBuilderFactory.setExpandEntityReferences(false);
+        } catch (ParserConfigurationException e) {
+            throw new RuntimeException(e.getMessage());
+        }
         Scene scene;
         try {
             //Using factory get an instance of document builder

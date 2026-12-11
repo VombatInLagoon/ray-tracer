@@ -57,7 +57,11 @@ public class TracerGUIObserver implements Observer {
                     .withXpix(param.getXpix())
                     .withYpix(param.getYpix());
 
-            final RayTracer rayTracer = new RayTracer(param.getRenderDiffuse(), param.getRenderShadows());
+            // RayTracer(renderShadow, renderReflection): pass the flags
+            // in that order. The old call passed (diffuse, shadows),
+            // so the diffuse toggle drove shadow lighting and the
+            // shadow toggle drove reflection.
+            final RayTracer rayTracer = new RayTracer(param.getRenderShadows(), param.getRenderReflection());
 
             // Single thread tracer
             if (param.getNoOfThreads() == 1){

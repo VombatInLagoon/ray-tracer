@@ -2,7 +2,6 @@ package bitmap;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Scanner;
 
 import exceptions.InvalidPPMFileException;
 import org.junit.Before;
@@ -13,17 +12,14 @@ import org.junit.Test;
 public class BitmapTest {
 
 	private transient Bitmap bmp;
-	private transient String ppmFile;
 
 	@Before
 	public void setUp() throws InvalidPPMFileException {
-		bmp = new Bitmap(0, 0);
-		final Scanner keyboard = new Scanner(System.in);
-		System.out.println("enter path to a ppm file:\n");
-		ppmFile = keyboard.next();
-		bmp.createBitmapFromFile(ppmFile);
-
-		int i =1;
+		// The old setUp read a PPM path from stdin, which hung the
+		// whole suite under Maven/CI. The pixel test below only
+		// needs a bitmap big enough for (3, 2), so build one
+		// directly instead of loading a file.
+		bmp = new Bitmap(10, 10);
 	}
 
 	@Ignore

@@ -17,7 +17,6 @@ public class RayTracer {
 
     private final Boolean renderShadow;
     private final Boolean renderReflection;
-    private int traceDepth = 0;
     private static final double eps = 0.0001;
 
 
@@ -61,8 +60,7 @@ public class RayTracer {
         final IntersectInfo info = testIntersection(ray, scene);
         Color color;
         if (info.getIsHit()){
-            traceDepth = 0;
-            color = rayTrace(info, ray, scene, depth);
+            color = rayTrace(info, ray, scene, depth, 0);
         }
         else{
             color = scene.getBackground();
@@ -81,7 +79,8 @@ public class RayTracer {
     private Color rayTrace(final IntersectInfo info,
                            final Ray ray,
                            final Scene scene,
-                           final int reflectionDepth) {
+                           final int reflectionDepth,
+                           final int traceDepth) {
 
         Color color = new Color();
         final Vector ri = info.getPosition();
@@ -105,8 +104,7 @@ public class RayTracer {
             if (info.getElement().getMaterial().getReflection() > 0 &&
                     traceDepth < reflectionDepth &&
                     intersectInfo.getIsHit() && intersectInfo.getDistance() > 0) {
-                traceDepth++;
-                intersectInfo.setColor(rayTrace(intersectInfo, reflectionRay, scene, reflectionDepth));
+                intersectInfo.setColor(rayTrace(intersectInfo, reflectionRay, scene, reflectionDepth, traceDepth + 1));
             }
             else {
                 intersectInfo.setColor(info.getColor());
