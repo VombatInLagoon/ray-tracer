@@ -27,6 +27,11 @@ import shapes.Triangle;
 public class XmlParser {
     private transient Document document;
 
+    // Directory containing the scene file being parsed, used to
+    // resolve texture paths relative to the scene itself rather
+    // than to the working directory (see resolveBitmapPath).
+    private transient File sceneDirectory;
+
     /**
      * this methods gets path of a XML scene file and parses scene elements into
      * corresponding tracer.
@@ -49,6 +54,7 @@ public class XmlParser {
         }
         Scene scene;
         try {
+            sceneDirectory = new File(filePath).getAbsoluteFile().getParentFile();
             //Using factory get an instance of document builder
             final DocumentBuilder documentBuilder = documentBuilderFactory.newDocumentBuilder();
             //parse using builder to get DOM representation of the XML file
@@ -198,9 +204,36 @@ public class XmlParser {
         } else {
             final Element elm = (Element) materialElement.getElementsByTagName("ppm").item(0) ;
             final String bitmapFile = elm.getAttribute("file").toString();
-            material = new TextureMaterial(bitmap.createBitmapFromFile(bitmapFile), reflection, diffuse);
+            material = new TextureMaterial(bitmap.createBitmapFromFile(resolveBitmapPath(bitmapFile)), reflection, diffuse);
         }
         return material;
+    }
+
+    /**
+     * Resolve a texture path from a scene file.
+     *
+     * Scene files name textures like
+     * "src/main/resources/ppm/web.ppm", which only works when
+     * the program is launched from the project root. The
+     * textures sit next to the scene files, so also look for
+     * the file relative to the scene's own directory, and
+     * finally by bare file name in that directory. If none of
+     * those exist, the original path is returned unchanged and
+     * Bitmap falls back to the classpath.
+     */
+    private String resolveBitmapPath(final String bitmapFile) {
+        if (new File(bitmapFile).isFile() || sceneDirectory == null) {
+            return bitmapFile;
+        }
+        final File besideScene = new File(sceneDirectory, bitmapFile);
+        if (besideScene.isFile()) {
+            return besideScene.getPath();
+        }
+        final File byBaseName = new File(sceneDirectory, new File(bitmapFile).getName());
+        if (byBaseName.isFile()) {
+            return byBaseName.getPath();
+        }
+        return bitmapFile;
     }
 
     private Color parseColor(final Element colorElement) {
