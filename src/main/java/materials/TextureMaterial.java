@@ -27,8 +27,12 @@ public class TextureMaterial extends BaseMaterial {
 
     @Override 
     public Color getColor(final double ui, final double vi) throws InvalidPixelException {
-        double uu = Math.floor(ui * this.texture.getWidth());
-        double vv = Math.floor(vi * this.texture.getHeight());
+        // Clamp to the last valid pixel: u or v of exactly 1.0 used
+        // to give floor(1.0 * width) == width, one past the edge.
+        double uu = Math.min(this.texture.getWidth() - 1, Math.floor(ui * this.texture.getWidth()));
+        double vv = Math.min(this.texture.getHeight() - 1, Math.floor(vi * this.texture.getHeight()));
+        uu = Math.max(0, uu);
+        vv = Math.max(0, vv);
         return texture.readPixel((int)uu, (int)vv);
     }
 }

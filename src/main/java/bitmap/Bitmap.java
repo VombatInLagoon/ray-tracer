@@ -116,14 +116,18 @@ public class Bitmap implements IBitmap {
             throw new BitmapNotFoundException(e.getMessage());
         }
         finally {
-            outputStream.close();
+            // The stream is null when opening the file failed; closing
+            // it unconditionally masked the real error with an NPE.
+            if (outputStream != null) {
+                outputStream.close();
+            }
         }
     }
 
    public IBitmap createBitmapFromFile(final String fileName) throws BitmapNotFoundException {
         InputStream inputStream = null;
         try {
-            inputStream = new FileInputStream(fileName);
+            inputStream = openBitmapStream(fileName);
             readBitmapPropertiesFromFile(inputStream);
             readPixels(inputStream);
         } catch (FileNotFoundException e) {
@@ -136,6 +140,44 @@ public class Bitmap implements IBitmap {
             IOUtils.closeQuietly(inputStream);
         }
         return this;
+    }
+
+    /**
+     * Open a bitmap by name, without depending on the working
+     * directory the program was launched from.
+     *
+     * Scene files name their textures with paths like
+     * "src/main/resources/ppm/web.ppm", which only resolve when
+     * the working directory happens to be the project root.
+     * The same files are also on the classpath (Maven copies
+     * src/main/resources into the classes directory and the
+     * jar), so fall back to loading them as classpath
+     * resources: "src/main/resources/ppm/web.ppm" is then
+     * found as "/ppm/web.ppm" from any working directory.
+     */
+    private InputStream openBitmapStream(final String fileName) throws FileNotFoundException {
+        final File file = new File(fileName);
+        if (file.isFile()) {
+            return new FileInputStream(file);
+        }
+
+        String resourcePath = fileName.replace('\\', '/');
+        final String resourcesPrefix = "src/main/resources/";
+        if (resourcePath.startsWith(resourcesPrefix)) {
+            resourcePath = resourcePath.substring(resourcesPrefix.length());
+        }
+        InputStream resourceStream = Bitmap.class.getResourceAsStream("/" + resourcePath);
+        if (resourceStream == null) {
+            // Last resort: the textures all live in the ppm
+            // resource folder, so try the bare file name there.
+            final String baseName = resourcePath.substring(resourcePath.lastIndexOf('/') + 1);
+            resourceStream = Bitmap.class.getResourceAsStream("/ppm/" + baseName);
+        }
+        if (resourceStream != null) {
+            return resourceStream;
+        }
+
+        throw new FileNotFoundException(fileName + " (No such file or directory)");
     }
 
     private void checkFormatInHeader(char firstChar) throws IOException {

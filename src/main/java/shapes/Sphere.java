@@ -30,8 +30,12 @@ public class Sphere extends BaseShape {
         final double tca = oc.dotProduct(ray.getDirection());
         final double sr2 = this.radius * this.radius;
         final double t2hc = sr2 - l2oc + tca * tca;
-        final double tOutside = tca - Math.sqrt(t2hc);
-        final double tInside = tca + Math.sqrt(t2hc);
+        // Only take the square root of a non-negative value: a miss
+        // used to compute sqrt of a negative, relying on NaN
+        // comparisons being false to fall through to "no hit".
+        final double sqrtT2hc = t2hc >= 0 ? Math.sqrt(t2hc) : 0;
+        final double tOutside = tca - sqrtT2hc;
+        final double tInside = tca + sqrtT2hc;
 
         // Origin of the ray is inside the sphere
         if (l2oc < sr2){

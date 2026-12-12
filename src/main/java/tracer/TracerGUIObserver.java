@@ -18,9 +18,12 @@ import javax.imageio.stream.ImageOutputStream;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Observable;
 import java.util.Observer;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 public class TracerGUIObserver implements Observer {
@@ -57,7 +60,11 @@ public class TracerGUIObserver implements Observer {
                     .withXpix(param.getXpix())
                     .withYpix(param.getYpix());
 
-            final RayTracer rayTracer = new RayTracer(param.getRenderDiffuse(), param.getRenderShadows());
+            // RayTracer(renderShadow, renderReflection): pass the flags
+            // in that order. The old call passed (diffuse, shadows),
+            // so the diffuse toggle drove shadow lighting and the
+            // shadow toggle drove reflection.
+            final RayTracer rayTracer = new RayTracer(param.getRenderShadows(), param.getRenderReflection());
 
             // Single thread tracer
             if (param.getNoOfThreads() == 1){
@@ -69,22 +76,33 @@ public class TracerGUIObserver implements Observer {
                 }
             }
 
-            // Multiple threads tracer
+            // Multiple threads tracer. The threads share a row
+            // counter and each grabs the next unrendered row, so
+            // the work balances itself even when some rows are
+            // much more expensive than others. Start every thread
+            // before joining any of them, otherwise they run one
+            // after another instead of in parallel.
             else {
-                final int wHeight = (int) Math.floor(bitmap.getHeight()/param.getNoOfThreads());
-                IntStream.rangeClosed(1, param.getNoOfThreads()).forEach(threadNumber -> {
+                final AtomicInteger nextRow = new AtomicInteger(0);
+                final List<TracerThread> threads = new ArrayList<>();
+                for (int threadNumber = 1; threadNumber <= param.getNoOfThreads(); threadNumber++) {
+                    threads.add(new TracerThread(threadNumber, rayTracer, scene, bitmap,
+                            param.getDepth(), nextRow));
+                }
+                final double startTime = System.currentTimeMillis();
+                threads.forEach(TracerThread::start);
+                for (final TracerThread thread : threads) {
                     try {
-                        final int upperBound = threadNumber == param.getNoOfThreads() && threadNumber * wHeight < bitmap.getHeight() ?
-                                bitmap.getHeight() : threadNumber * wHeight ;
-                        final int lowerBound = (threadNumber - 1) * wHeight;
-                        new TracerThread(threadNumber, rayTracer, scene, bitmap,
-                                param.getDepth(),
-                                param.getEnableTimer(),
-                                lowerBound, upperBound);
+                        thread.join();
                     } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
                         e.printStackTrace();
                     }
-                });
+                }
+                if (param.getEnableTimer()) {
+                    logger.info("Trace time: {} ms ({} threads)",
+                            System.currentTimeMillis() - startTime, param.getNoOfThreads());
+                }
             }
         }
         bitmap.writeBitmapToFile(BitmapVariant.PPM_ASCII, param.getOutputFile());

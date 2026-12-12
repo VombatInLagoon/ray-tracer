@@ -71,7 +71,10 @@ public class Vector {
     }
         
     public boolean isNormal(){
-        return Double.compare(this.dotProduct(this), 1.0) == 0;
+        // Exact equality is too strict: a normalized vector's
+        // squared length is 1.0 only up to floating-point error
+        // (e.g. (4,5,6) normalized gives 0.9999999999999999).
+        return Math.abs(this.dotProduct(this) - 1.0) <= 0.00001;
     }
 
     @Override 
@@ -80,9 +83,12 @@ public class Vector {
         if(!(vector instanceof Vector)) {return false;}
         final Vector newVector = (Vector)vector;
                 
-        if(newVector.x - this.x <= 0.00001  &&
-           newVector.y - this.y <= 0.00001  &&
-           newVector.z - this.z <= 0.00001){
+        // Compare absolute differences: the old check used a one-sided
+        // (other - this) <= epsilon, which made equals() asymmetric
+        // ((4,5,6) equalled (1,2,3) but not the other way round).
+        if(Math.abs(newVector.x - this.x) <= 0.00001  &&
+           Math.abs(newVector.y - this.y) <= 0.00001  &&
+           Math.abs(newVector.z - this.z) <= 0.00001){
             return true;
         }
         return false;           
@@ -96,6 +102,8 @@ public class Vector {
         
     @Override
     public String toString(){
-        return String.format("{0},{1},{2}", x, y, z);
+        // String.format does not substitute {0}/{1}/{2}; the old
+        // version printed the literal text "{0},{1},{2}".
+        return String.format("%s,%s,%s", x, y, z);
     }
 }

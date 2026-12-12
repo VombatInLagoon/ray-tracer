@@ -13,9 +13,12 @@ public class Color{
     private transient int green;
 
     public Color(final int red, final int green, final int blue){
-        this.blue = blue >= 0 ?  blue : 0;
-        this.red = red >= 0 ?  red : 0;
-        this.green = green >= 0 ?  green : 0;
+        // Clamp both ends of the 0..255 range. The old code only
+        // clamped negatives, so values above 255 survived and the
+        // binary PPM path wrapped them with & 0xFF (260 became 4).
+        this.red = Math.min(255, Math.max(0, red));
+        this.green = Math.min(255, Math.max(0, green));
+        this.blue = Math.min(255, Math.max(0, blue));
     }
 
     public Color() {

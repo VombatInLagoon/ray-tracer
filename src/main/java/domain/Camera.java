@@ -10,11 +10,11 @@ public class Camera {
     private Vector location;
     private Vector lookAt;
     private Vector up;
-    private int zoom; 
-    private int width; 
-    private int height; 
-    private int xpix; 
-    private int ypix;
+    private int zoom = 100;
+    private int width = 400;
+    private int height = 400;
+    private int xpix = 400;
+    private int ypix = 400;
 
     public Camera(final Vector location, final Vector lookAt, final Vector up){
         this.location = location;
@@ -56,9 +56,11 @@ public class Camera {
             vectorReduction(crVect.vectorMultiply(width/2)).
             vectorReduction(cdVect.vectorMultiply(height/2));
 
-        final Vector Pxy = ccVect.vectorAddition(crVect.vectorMultiply((width/xpix)*
+        // Use floating-point division: integer division truncated the
+        // pixel size (and divided by zero when xpix/ypix were unset).
+        final Vector Pxy = ccVect.vectorAddition(crVect.vectorMultiply((width / (double) xpix) *
                                                    (vectx+0.5))).vectorAddition(cdVect.vectorMultiply
-                                                   ((height/ypix)*(vecty+0.5)));
+                                                   ((height / (double) ypix)*(vecty+0.5)));
 
         final Vector dir = Pxy.vectorReduction(location);
         return new Ray(location, dir.normalize());

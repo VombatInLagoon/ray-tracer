@@ -72,9 +72,15 @@ public class RayTracerTest extends TestCase {
 
 		testCamera = new Camera(new Vector(-30, 50, 100) ,
 				new Vector(-10, 10, 114) ,new Vector(1, 0, 0));
+		// A camera with no zoom/size configured divided by zero in
+		// getRay(); the GUI normally supplies these values.
+		testCamera.withZoom(100).withWidth(400).withHeight(400)
+				.withXpix(400).withYpix(400);
 
+		// The scene used to be built with a null World, so any
+		// trace would NPE in testIntersection().
 		testScene = new Scene(testCamera, new Color(128,128,128),
-				null);
+				new World(testShapes, testLights));
 	}
 
 	/**
@@ -88,22 +94,30 @@ public class RayTracerTest extends TestCase {
 	 */
 	public void testWithDifferentLights() throws Exception {
 
-		RayTracer testTracer = new RayTracer(false, false);
+		// The first flag enables the light loop in rayTrace(); with
+		// (false, false) every hit rendered black and adding a light
+		// could never brighten anything.
+		RayTracer testTracer = new RayTracer(true, false);
 		final Bitmap viewport = new Bitmap(400,400);
 		final Bitmap viewport1 = new Bitmap(400,400);
 		Color firstColor = new Color();
 		Color secondColor = new Color();
 
-		testTracer.rayTraceScene(testScene, viewport, 5, false, 0, 1);
+		testTracer.rayTraceScene(testScene, viewport, 5, false, 0, 400);
 
 		Light light3 = new Light(new Vector(-20, 70, 50));
 		testScene.getWorld().getLights().add(light3);
-		testTracer.rayTraceScene(testScene, viewport1, 5, false, 0, 1);
+		testTracer.rayTraceScene(testScene, viewport1, 5, false, 0, 400);
 
 		try {
 
-			firstColor = viewport.readPixel(214, 200);
-			secondColor = viewport1.readPixel(214, 200);
+			// Pixel (200, 200) lands on a lit sphere: adding a
+			// second light at the same position brightens it from
+			// (148, 1, 19) to (255, 2, 38). The old test read
+			// (214, 200), which is background (128, 128, 128) in
+			// both renders, so no light could ever brighten it.
+			firstColor = viewport.readPixel(200, 200);
+			secondColor = viewport1.readPixel(200, 200);
 
 		} catch (Exception e) {
 			// TODO Auto-generated catch block
